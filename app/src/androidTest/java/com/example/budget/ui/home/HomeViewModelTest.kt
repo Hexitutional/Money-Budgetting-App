@@ -1,5 +1,6 @@
 package com.example.budget.ui.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.budget.data.createTestDatabase
@@ -8,6 +9,7 @@ import com.example.budget.data.repository.TransactionRepository
 import com.example.budget.domain.model.HomeListItem
 import com.example.budget.domain.model.Transaction
 import com.example.budget.domain.model.TransactionType
+import com.example.budget.ui.navigation.BudgetRoutes
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.cancel
@@ -43,7 +45,7 @@ class HomeViewModelTest {
             partTimeId = database.categoryDao().getActiveByType(TransactionType.INCOME)
                 .first { it.name == "Part-time" }.id
         }
-        viewModel = HomeViewModel(transactionRepository)
+        viewModel = HomeViewModel(transactionRepository, SavedStateHandle())
     }
 
     @After
@@ -191,7 +193,8 @@ class HomeViewModelTest {
         val afterUndo = awaitState { state ->
             state.pendingUndo == null &&
                 state.items.filterIsInstance<HomeListItem.Entry>()
-                    .any { it.transaction.transaction.id == id }
+                    .any { it.transaction.transaction.id == id } &&
+                state.summary.expensesMinor == 1500L
         }
         assertEquals(1500L, afterUndo.summary.expensesMinor)
     }
@@ -213,6 +216,22 @@ class HomeViewModelTest {
 
         assertTrue(state.items.filterIsInstance<HomeListItem.Entry>().none { it.transaction.transaction.id == id })
         assertNull(transactionRepository.getTransaction(id))
+    }
+
+    @Test
+    fun monthArgument_opensHomeOnThatMonth() = runBlocking {
+        val previousMonth = currentMonth.minusMonths(1)
+        val argumentViewModel = HomeViewModel(
+            transactionRepository,
+            SavedStateHandle(mapOf(BudgetRoutes.HOME_MONTH_ARG to previousMonth.toString())),
+        )
+
+        val state = withTimeout(5_000) {
+            argumentViewModel.uiState.first { !it.isLoading && it.month == previousMonth }
+        }
+
+        assertEquals(previousMonth, state.month)
+        argumentViewModel.viewModelScope.cancel()
     }
 
     @Test

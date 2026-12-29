@@ -1,5 +1,6 @@
 package com.example.budget.ui.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.budget.data.repository.TransactionRepository
@@ -8,6 +9,7 @@ import com.example.budget.domain.model.HomeListItem
 import com.example.budget.domain.model.MonthSummary
 import com.example.budget.domain.model.Transaction
 import com.example.budget.domain.usecase.buildHomeList
+import com.example.budget.ui.navigation.BudgetRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
 import javax.inject.Inject
@@ -34,10 +36,27 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val selectedMonth = MutableStateFlow(YearMonth.now())
     private val expandedEntryId = MutableStateFlow<Long?>(null)
     private val pendingUndo = MutableStateFlow<Transaction?>(null)
+
+    init {
+        viewModelScope.launch {
+            savedStateHandle.getStateFlow<String?>(BudgetRoutes.HOME_MONTH_ARG, null)
+                .collect { rawMonth ->
+                    if (rawMonth != null) {
+                        val month = runCatching { YearMonth.parse(rawMonth) }.getOrNull()
+                        if (month != null && !month.isAfter(YearMonth.now())) {
+                            expandedEntryId.value = null
+                            selectedMonth.value = month
+                        }
+                        savedStateHandle[BudgetRoutes.HOME_MONTH_ARG] = null
+                    }
+                }
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HomeUiState> = selectedMonth

@@ -115,8 +115,8 @@ transactions, receipt photos, per-category budgets, bar/line trend charts, widge
 2. [x] Data layer: Room entities, DAOs, seed presets, DataStore, repositories, tests
 3. [x] Entry screen: category grid, calculator, date picker, note, check, edit mode
 4. [x] Home: month selector, monthly summary, date-grouped list, edit and delete
-5. [ ] Chart: donut, Expenses/Income switch, Day/Month/Year filter, legend, ranked list
-6. [ ] Balance tab: month history with running total, gain goals and contributions
+5. [x] Chart: donut, Expenses/Income switch, Day/Month/Year filter, legend, ranked list
+6. [x] Balance tab: month history with running total, gain goals and contributions
 7. [ ] Settings: stub first (currency, theme, about); full design later with me
 8. [ ] Polish: empty states, accessibility, performance, release prep
 9. [x] Customization: thousands separators in amounts, custom categories (name, colour, icon, archive/restore)

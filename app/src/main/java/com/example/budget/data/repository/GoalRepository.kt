@@ -29,6 +29,10 @@ class GoalRepository @Inject constructor(
     fun observeActiveGoals(): Flow<List<GainGoal>> =
         gainGoalDao.observeActive().map { entities -> entities.map { it.toDomain() } }
 
+    /** Observes the gain goal with [id], emitting null when it does not exist. */
+    fun observeGoal(id: Long): Flow<GainGoal?> =
+        gainGoalDao.observeById(id).map { it?.toDomain() }
+
     /** Observes total saved per goal id in minor units. */
     fun observeSavedTotals(): Flow<Map<Long, Long>> =
         goalContributionDao.observeSavedTotals()
@@ -103,6 +107,12 @@ class GoalRepository @Inject constructor(
     suspend fun updateContribution(contribution: GoalContribution) {
         require(contribution.amountMinor > 0) { "Amount must be positive" }
         goalContributionDao.update(contribution.toEntity())
+    }
+
+    /** Restores a previously deleted contribution, keeping its id. */
+    suspend fun restoreContribution(contribution: GoalContribution): Long {
+        require(contribution.amountMinor > 0) { "Amount must be positive" }
+        return goalContributionDao.insert(contribution.toEntity())
     }
 
     /** Deletes the contribution with [id]. */

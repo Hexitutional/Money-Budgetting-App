@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.ui.balance.BalanceScreen
+import com.example.budget.ui.balance.GoalDetailScreen
 import com.example.budget.ui.calendar.CalendarScreen
 import com.example.budget.ui.category.CategoryEditorScreen
 import com.example.budget.ui.chart.ChartScreen
@@ -31,7 +32,8 @@ fun BudgetApp() {
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute != BudgetRoutes.ENTRY_ROUTE &&
         currentRoute != BudgetRoutes.CATEGORY_ROUTE &&
-        currentRoute != BudgetRoutes.CALENDAR
+        currentRoute != BudgetRoutes.CALENDAR &&
+        currentRoute != BudgetRoutes.GOAL_ROUTE
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -70,8 +72,38 @@ fun BudgetApp() {
                 CalendarScreen(onDone = { navController.popBackStack() })
             }
             composable(BudgetRoutes.CHART) { ChartScreen() }
-            composable(BudgetRoutes.BALANCE) { BalanceScreen() }
+            composable(BudgetRoutes.BALANCE) {
+                BalanceScreen(
+                    onMonthClick = { month ->
+                        runCatching {
+                            navController.getBackStackEntry(BudgetRoutes.HOME)
+                                .savedStateHandle[BudgetRoutes.HOME_MONTH_ARG] = month.toString()
+                        }
+                        navController.navigate(BudgetRoutes.HOME) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onGoalClick = { goalId ->
+                        navController.navigate(BudgetRoutes.goalRoute(goalId))
+                    },
+                )
+            }
             composable(BudgetRoutes.SETTINGS) { SettingsScreen() }
+            composable(
+                route = BudgetRoutes.GOAL_ROUTE,
+                arguments = listOf(
+                    navArgument(BudgetRoutes.GOAL_ARG_ID) {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                ),
+            ) {
+                GoalDetailScreen(onDone = { navController.popBackStack() })
+            }
             composable(
                 route = BudgetRoutes.ENTRY_ROUTE,
                 arguments = listOf(

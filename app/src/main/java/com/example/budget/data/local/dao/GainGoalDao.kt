@@ -34,4 +34,8 @@ interface GainGoalDao {
     /** Returns the goal with [id], or null if it does not exist. */
     @Query("SELECT * FROM gain_goals WHERE id = :id")
     suspend fun getById(id: Long): GainGoalEntity?
+
+    /** Observes the goal with [id], emitting null when it does not exist. */
+    @Query("SELECT * FROM gain_goals WHERE id = :id")
+    fun observeById(id: Long): Flow<GainGoalEntity?>
 }

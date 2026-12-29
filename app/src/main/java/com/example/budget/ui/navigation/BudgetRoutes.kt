@@ -25,6 +25,12 @@ object BudgetRoutes {
     const val CATEGORY_ARG_TYPE = "type"
     const val CATEGORY_ROUTE =
         "$CATEGORY?$CATEGORY_ARG_ID={$CATEGORY_ARG_ID}&$CATEGORY_ARG_TYPE={$CATEGORY_ARG_TYPE}"
+    const val GOAL = "goal"
+    const val GOAL_ARG_ID = "goalId"
+    const val GOAL_ROUTE = "$GOAL?$GOAL_ARG_ID={$GOAL_ARG_ID}"
+
+    /** SavedStateHandle key on the Home back-stack entry to open a specific month. */
+    const val HOME_MONTH_ARG = "selectedMonth"
 
     /** Builds the entry route, optionally opening an existing transaction for editing. */
     fun entryRoute(transactionId: Long? = null): String =
@@ -37,6 +43,9 @@ object BudgetRoutes {
     /** Builds the category editor route for a new ([categoryId] null) or existing category. */
     fun categoryRoute(type: TransactionType, categoryId: Long? = null): String =
         "$CATEGORY?$CATEGORY_ARG_ID=${categoryId ?: -1L}&$CATEGORY_ARG_TYPE=${type.name}"
+
+    /** Builds the goal detail route for [goalId]. */
+    fun goalRoute(goalId: Long): String = "$GOAL?$GOAL_ARG_ID=$goalId"
 }
 
 /** Tabs shown in the bottom navigation bar; the centre "+" is not a tab. */

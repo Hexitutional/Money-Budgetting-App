@@ -24,9 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Backspace
 import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -69,6 +67,9 @@ import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.domain.money.formatAmount
 import com.example.budget.domain.money.formatExpression
+import com.example.budget.ui.components.CalculatorKeypad
+import com.example.budget.ui.components.KeypadBackspace
+import com.example.budget.ui.components.KeypadConfirm
 import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
@@ -564,72 +565,21 @@ private fun EntryKeypad(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    CalculatorKeypad(
+        onDigit = onDigit,
+        onDecimal = onDecimal,
+        onOperator = onOperator,
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        KeypadRow {
-            DigitKey("7", onDigit)
-            DigitKey("8", onDigit)
-            DigitKey("9", onDigit)
-            DateKey(label = dateLabel, onClick = onDateClick)
-        }
-        KeypadRow {
-            DigitKey("4", onDigit)
-            DigitKey("5", onDigit)
-            DigitKey("6", onDigit)
-            DigitKey("+", onClick = { onOperator('+') })
-        }
-        KeypadRow {
-            DigitKey("1", onDigit)
-            DigitKey("2", onDigit)
-            DigitKey("3", onDigit)
-            DigitKey("-", onClick = { onOperator('-') })
-        }
-        KeypadRow {
-            DigitKey(".", onClick = onDecimal)
-            DigitKey("0", onDigit)
-            BackspaceKey(onBackspace = onBackspace, onClear = onClear)
-            ConfirmKey(enabled = canConfirm, onClick = onConfirm)
-        }
-    }
-}
-
-@Composable
-private fun KeypadRow(content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        content = content,
-    )
-}
-
-@Composable
-private fun RowScope.DigitKey(label: String, onDigit: (Char) -> Unit) {
-    DigitKey(label = label, onClick = { onDigit(label.first()) })
-}
-
-@Composable
-private fun RowScope.DigitKey(label: String, onClick: () -> Unit) {
-    Surface(
-        onClick = {
-            SoundEffects.play(SoundEffect.KEY)
-            onClick()
-        },
-        modifier = Modifier
-            .weight(1f)
-            .height(54.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleLarge,
+        topRightKey = { DateKey(label = dateLabel, onClick = onDateClick) },
+        bottomMiddleKey = { KeypadBackspace(onBackspace = onBackspace, onClear = onClear) },
+        bottomRightKey = {
+            KeypadConfirm(
+                enabled = canConfirm,
+                onClick = onConfirm,
+                contentDescription = stringResource(R.string.entry_action_confirm),
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -661,67 +611,6 @@ private fun RowScope.DateKey(label: String, onClick: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun RowScope.BackspaceKey(onBackspace: () -> Unit, onClear: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            .height(54.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .combinedClickable(
-                onClick = {
-                    SoundEffects.play(SoundEffect.KEY)
-                    onBackspace()
-                },
-                onLongClick = {
-                    SoundEffects.play(SoundEffect.KEY)
-                    onClear()
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Backspace,
-            contentDescription = stringResource(R.string.entry_key_backspace),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Composable
-private fun RowScope.ConfirmKey(enabled: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = {
-            SoundEffects.play(SoundEffect.KEY)
-            onClick()
-        },
-        enabled = enabled,
-        modifier = Modifier
-            .weight(1f)
-            .height(54.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = if (enabled) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
-        contentColor = if (enabled) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Outlined.Check,
-                contentDescription = stringResource(R.string.entry_action_confirm),
             )
         }
     }
