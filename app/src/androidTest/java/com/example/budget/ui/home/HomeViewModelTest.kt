@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -148,5 +149,83 @@ class HomeViewModelTest {
 
         assertFalse(viewModel.uiState.value.month.isAfter(currentMonth))
         assertEquals(currentMonth, viewModel.uiState.value.month)
+    }
+
+    @Test
+    fun entryToggle_expandsOneEntryAtATime() = runBlocking {
+        val first = insert(TransactionType.EXPENSE, 500, currentMonth.atDay(1))
+        val second = insert(TransactionType.EXPENSE, 700, currentMonth.atDay(2))
+        awaitState { !it.isLoading && it.month == currentMonth && it.items.isNotEmpty() }
+
+        viewModel.onEntryToggle(first)
+        var state = awaitState { it.expandedEntryId == first }
+        assertEquals(first, state.expandedEntryId)
+
+        viewModel.onEntryToggle(second)
+        state = awaitState { it.expandedEntryId == second }
+        assertEquals(second, state.expandedEntryId)
+
+        viewModel.onEntryToggle(second)
+        state = awaitState { it.expandedEntryId == null }
+        assertNull(state.expandedEntryId)
+    }
+
+    @Test
+    fun deleteEntry_removesItAndUndoRestoresTheSameEntry() = runBlocking {
+        val id = insert(TransactionType.EXPENSE, 1500, currentMonth.atDay(1), note = "Lunch")
+        awaitState { !it.isLoading && it.month == currentMonth && it.items.isNotEmpty() }
+        viewModel.onEntryToggle(id)
+        awaitState { it.expandedEntryId == id }
+        val transaction = transactionRepository.getTransaction(id)!!
+
+        viewModel.onDeleteEntry(transaction)
+        val afterDelete = awaitState { state ->
+            state.pendingUndo?.id == id &&
+                state.items.filterIsInstance<HomeListItem.Entry>()
+                    .none { it.transaction.transaction.id == id }
+        }
+        assertNull(afterDelete.expandedEntryId)
+        assertEquals(0L, afterDelete.summary.expensesMinor)
+
+        viewModel.onUndoDelete()
+        val afterUndo = awaitState { state ->
+            state.pendingUndo == null &&
+                state.items.filterIsInstance<HomeListItem.Entry>()
+                    .any { it.transaction.transaction.id == id }
+        }
+        assertEquals(1500L, afterUndo.summary.expensesMinor)
+    }
+
+    @Test
+    fun undoDismissed_clearsPendingUndoWithoutRestoring() = runBlocking {
+        val id = insert(TransactionType.EXPENSE, 800, currentMonth.atDay(1))
+        awaitState { !it.isLoading && it.month == currentMonth && it.items.isNotEmpty() }
+        val transaction = transactionRepository.getTransaction(id)!!
+
+        viewModel.onDeleteEntry(transaction)
+        awaitState { it.pendingUndo?.id == id }
+
+        viewModel.onUndoDismissed()
+        val state = awaitState { ui ->
+            ui.pendingUndo == null && ui.items.filterIsInstance<HomeListItem.Entry>()
+                .none { it.transaction.transaction.id == id }
+        }
+
+        assertTrue(state.items.filterIsInstance<HomeListItem.Entry>().none { it.transaction.transaction.id == id })
+        assertNull(transactionRepository.getTransaction(id))
+    }
+
+    @Test
+    fun changingMonth_collapsesExpandedEntry() = runBlocking {
+        val id = insert(TransactionType.EXPENSE, 500, currentMonth.atDay(1))
+        awaitState { !it.isLoading && it.month == currentMonth && it.items.isNotEmpty() }
+        viewModel.onEntryToggle(id)
+        awaitState { it.expandedEntryId == id }
+
+        val previousMonth = currentMonth.minusMonths(1)
+        viewModel.onMonthSelected(previousMonth)
+
+        val state = awaitState { !it.isLoading && it.month == previousMonth }
+        assertNull(state.expandedEntryId)
     }
 }

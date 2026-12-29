@@ -69,6 +69,8 @@ import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.domain.money.formatAmount
 import com.example.budget.domain.money.formatExpression
+import com.example.budget.ui.components.SoundEffect
+import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
 import com.example.budget.ui.theme.OnAccentDark
@@ -95,7 +97,10 @@ fun EntryScreen(
     val state by viewModel.uiState.collectAsState()
 
     LaunchedEffect(state.isDone) {
-        if (state.isDone) onDone()
+        if (state.isDone) {
+            SoundEffects.play(SoundEffect.DING)
+            onDone()
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -256,6 +261,7 @@ fun EntryContent(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
                         showDeleteDialog = false
                         onDeleteConfirmed()
                     },
@@ -264,7 +270,12 @@ fun EntryContent(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
+                TextButton(
+                    onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
+                        showDeleteDialog = false
+                    },
+                ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             },
@@ -285,7 +296,10 @@ private fun EntryTopBar(
             .padding(horizontal = 8.dp),
     ) {
         TextButton(
-            onClick = onCancel,
+            onClick = {
+                SoundEffects.play(SoundEffect.CLICK)
+                onCancel()
+            },
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
             Text(text = stringResource(R.string.action_cancel))
@@ -299,7 +313,10 @@ private fun EntryTopBar(
         )
         if (isEditing) {
             IconButton(
-                onClick = onDeleteClick,
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onDeleteClick()
+                },
                 modifier = Modifier.align(Alignment.CenterEnd),
             ) {
                 Icon(
@@ -330,7 +347,10 @@ private fun EntryTypeSwitch(
         options.forEach { (type, labelRes) ->
             val selected = type == selectedType
             Surface(
-                onClick = { onTypeSelected(type) },
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onTypeSelected(type)
+                },
                 modifier = Modifier
                     .weight(1f)
                     .height(42.dp),
@@ -372,14 +392,25 @@ private fun CategoryGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "add_category") {
-            AddCategoryCell(onClick = { onAddCategory(type) })
+            AddCategoryCell(
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onAddCategory(type)
+                },
+            )
         }
         items(items = categories, key = { it.id }) { category ->
             CategoryCell(
                 category = category,
                 selected = category.id == selectedCategoryId,
-                onClick = { onCategorySelected(category.id) },
-                onLongClick = { onEditCategory(category.id, type) },
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onCategorySelected(category.id)
+                },
+                onLongClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onEditCategory(category.id, type)
+                },
             )
         }
     }
@@ -581,7 +612,10 @@ private fun RowScope.DigitKey(label: String, onDigit: (Char) -> Unit) {
 @Composable
 private fun RowScope.DigitKey(label: String, onClick: () -> Unit) {
     Surface(
-        onClick = onClick,
+        onClick = {
+            SoundEffects.play(SoundEffect.KEY)
+            onClick()
+        },
         modifier = Modifier
             .weight(1f)
             .height(54.dp),
@@ -601,7 +635,10 @@ private fun RowScope.DigitKey(label: String, onClick: () -> Unit) {
 @Composable
 private fun RowScope.DateKey(label: String, onClick: () -> Unit) {
     Surface(
-        onClick = onClick,
+        onClick = {
+            SoundEffects.play(SoundEffect.KEY)
+            onClick()
+        },
         modifier = Modifier
             .weight(1f)
             .height(54.dp),
@@ -638,7 +675,16 @@ private fun RowScope.BackspaceKey(onBackspace: () -> Unit, onClear: () -> Unit) 
             .height(54.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .combinedClickable(onClick = onBackspace, onLongClick = onClear),
+            .combinedClickable(
+                onClick = {
+                    SoundEffects.play(SoundEffect.KEY)
+                    onBackspace()
+                },
+                onLongClick = {
+                    SoundEffects.play(SoundEffect.KEY)
+                    onClear()
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -652,7 +698,10 @@ private fun RowScope.BackspaceKey(onBackspace: () -> Unit, onClear: () -> Unit) 
 @Composable
 private fun RowScope.ConfirmKey(enabled: Boolean, onClick: () -> Unit) {
     Surface(
-        onClick = onClick,
+        onClick = {
+            SoundEffects.play(SoundEffect.KEY)
+            onClick()
+        },
         enabled = enabled,
         modifier = Modifier
             .weight(1f)
@@ -701,6 +750,7 @@ private fun EntryDatePickerDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
                     datePickerState.selectedDateMillis?.let { millis ->
                         val picked = Instant.ofEpochMilli(millis)
                             .atZone(ZoneOffset.UTC)
@@ -715,7 +765,12 @@ private fun EntryDatePickerDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onDismiss()
+                },
+            ) {
                 Text(text = stringResource(R.string.action_cancel))
             }
         },

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Budget</string>
+    <string name="app_name">Budget App</string>
     <string name="nav_home">Home</string>
     <string name="nav_chart">Chart</string>
     <string name="nav_balance">Balance</string>
@@ -52,4 +52,16 @@
     <string name="category_editor_archive_confirm">Archive</string>
     <string name="category_editor_archived_header">Archived</string>
     <string name="category_editor_restore">Restore</string>
+    <string name="home_detail_type">Type</string>
+    <string name="home_detail_amount">Amount</string>
+    <string name="home_detail_description">Description</string>
+    <string name="home_detail_no_description">No description</string>
+    <string name="home_action_edit">Edit</string>
+    <string name="home_action_delete">Delete</string>
+    <string name="home_calendar_content_description">Calendar</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_change_month">Change month</string>
+    <string name="calendar_back">Back</string>
 </resources>

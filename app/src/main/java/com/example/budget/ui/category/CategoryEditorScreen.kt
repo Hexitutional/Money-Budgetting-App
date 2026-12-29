@@ -56,6 +56,8 @@ import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.ui.components.CategoryColors
 import com.example.budget.ui.components.CategoryIconChoices
+import com.example.budget.ui.components.SoundEffect
+import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
 
@@ -115,7 +117,10 @@ fun CategoryEditorContent(
                 .padding(horizontal = 8.dp),
         ) {
             TextButton(
-                onClick = onCancel,
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onCancel()
+                },
                 modifier = Modifier.align(Alignment.CenterStart),
             ) {
                 Text(text = stringResource(R.string.action_cancel))
@@ -199,7 +204,10 @@ fun CategoryEditorContent(
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (state.isEditing) {
                 TextButton(
-                    onClick = { showArchiveDialog = true },
+                    onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
+                        showArchiveDialog = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -209,7 +217,10 @@ fun CategoryEditorContent(
                 }
             }
             Button(
-                onClick = onSave,
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onSave()
+                },
                 enabled = state.canSave,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -226,6 +237,7 @@ fun CategoryEditorContent(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
                         showArchiveDialog = false
                         onArchiveConfirmed()
                     },
@@ -237,7 +249,12 @@ fun CategoryEditorContent(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showArchiveDialog = false }) {
+                TextButton(
+                    onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
+                        showArchiveDialog = false
+                    },
+                ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             },
@@ -325,7 +342,10 @@ private fun ColorPicker(
                             .selectable(
                                 selected = selected,
                                 role = Role.RadioButton,
-                                onClick = { onColorSelected(colorArgb) },
+                                onClick = {
+                                    SoundEffects.play(SoundEffect.CLICK)
+                                    onColorSelected(colorArgb)
+                                },
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -378,7 +398,10 @@ private fun IconPicker(
                             .selectable(
                                 selected = selected,
                                 role = Role.RadioButton,
-                                onClick = { onIconSelected(iconKey) },
+                                onClick = {
+                                    SoundEffects.play(SoundEffect.CLICK)
+                                    onIconSelected(iconKey)
+                                },
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -433,7 +456,12 @@ private fun ArchivedCategoryRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRestore) {
+        TextButton(
+            onClick = {
+                SoundEffects.play(SoundEffect.CLICK)
+                onRestore()
+            },
+        ) {
             Text(text = stringResource(R.string.category_editor_restore))
         }
     }

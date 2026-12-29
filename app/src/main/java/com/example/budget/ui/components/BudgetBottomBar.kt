@@ -56,7 +56,10 @@ fun BudgetBottomBar(
                 BudgetNavigationBarItem(
                     destination = destination,
                     selected = currentRoute == destination.route,
-                    onClick = { onDestinationSelected(destination) },
+                    onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
+                        onDestinationSelected(destination)
+                    },
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -64,7 +67,10 @@ fun BudgetBottomBar(
                 BudgetNavigationBarItem(
                     destination = destination,
                     selected = currentRoute == destination.route,
-                    onClick = { onDestinationSelected(destination) },
+                    onClick = {
+                        SoundEffects.play(SoundEffect.CLICK)
+                        onDestinationSelected(destination)
+                    },
                 )
             }
         }
@@ -77,7 +83,12 @@ fun BudgetBottomBar(
             color = MaterialTheme.colorScheme.primary,
             shadowElevation = 8.dp,
         ) {
-            IconButton(onClick = onAddClick) {
+            IconButton(
+                onClick = {
+                    SoundEffects.play(SoundEffect.CLICK)
+                    onAddClick()
+                },
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Add,
                     contentDescription = stringResource(R.string.nav_add),

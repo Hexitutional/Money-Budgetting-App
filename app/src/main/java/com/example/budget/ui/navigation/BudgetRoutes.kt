@@ -19,6 +19,7 @@ object BudgetRoutes {
     const val ENTRY = "entry"
     const val ENTRY_ARG_TRANSACTION_ID = "transactionId"
     const val ENTRY_ROUTE = "$ENTRY?$ENTRY_ARG_TRANSACTION_ID={$ENTRY_ARG_TRANSACTION_ID}"
+    const val CALENDAR = "calendar"
     const val CATEGORY = "category"
     const val CATEGORY_ARG_ID = "categoryId"
     const val CATEGORY_ARG_TYPE = "type"

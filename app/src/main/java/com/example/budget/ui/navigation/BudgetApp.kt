@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.ui.balance.BalanceScreen
+import com.example.budget.ui.calendar.CalendarScreen
 import com.example.budget.ui.category.CategoryEditorScreen
 import com.example.budget.ui.chart.ChartScreen
 import com.example.budget.ui.components.BudgetBottomBar
@@ -29,7 +30,8 @@ fun BudgetApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute != BudgetRoutes.ENTRY_ROUTE &&
-        currentRoute != BudgetRoutes.CATEGORY_ROUTE
+        currentRoute != BudgetRoutes.CATEGORY_ROUTE &&
+        currentRoute != BudgetRoutes.CALENDAR
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -58,10 +60,14 @@ fun BudgetApp() {
         ) {
             composable(BudgetRoutes.HOME) {
                 HomeScreen(
-                    onEntryClick = { transactionId ->
+                    onEditEntry = { transactionId ->
                         navController.navigate(BudgetRoutes.entryRoute(transactionId))
                     },
+                    onOpenCalendar = { navController.navigate(BudgetRoutes.CALENDAR) },
                 )
+            }
+            composable(BudgetRoutes.CALENDAR) {
+                CalendarScreen(onDone = { navController.popBackStack() })
             }
             composable(BudgetRoutes.CHART) { ChartScreen() }
             composable(BudgetRoutes.BALANCE) { BalanceScreen() }

@@ -22,21 +22,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,33 +63,61 @@ import com.example.budget.domain.model.Transaction
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.domain.model.TransactionWithCategory
 import com.example.budget.domain.money.formatAmount
+import com.example.budget.ui.components.MonthYearPickerDialog
+import com.example.budget.ui.components.SoundEffect
+import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
 import java.time.LocalDate
-import java.time.Month
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
-private const val MIN_PICKER_YEAR = 1970
-
 /** Row height used for both day headers and entries so touch targets stay above 48dp. */
 private val ListRowMinHeight = 48.dp
 
-/** Home route: month selector, monthly summary and date-grouped entries. */
+/** Home route: month selector, summary, date-grouped entries and expandable entry details. */
 @Composable
 fun HomeScreen(
-    onEntryClick: (Long) -> Unit,
+    onEditEntry: (Long) -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    HomeContent(
-        state = state,
-        onMonthSelected = viewModel::onMonthSelected,
-        onEntryClick = onEntryClick,
-        modifier = modifier,
-    )
+    val snackbarHostState = remember { SnackbarHostState() }
+    val deletedMessage = stringResource(R.string.entry_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
+
+    LaunchedEffect(state.pendingUndo) {
+        if (state.pendingUndo != null) {
+            val result = snackbarHostState.showSnackbar(
+                message = deletedMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onUndoDelete()
+            } else {
+                viewModel.onUndoDismissed()
+            }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        HomeContent(
+            state = state,
+            onMonthSelected = viewModel::onMonthSelected,
+            onEntryToggle = viewModel::onEntryToggle,
+            onEditEntry = onEditEntry,
+            onDeleteEntry = viewModel::onDeleteEntry,
+            onOpenCalendar = onOpenCalendar,
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
 }
 
 /** Stateless Home screen content. */
@@ -93,17 +125,23 @@ fun HomeScreen(
 fun HomeContent(
     state: HomeUiState,
     onMonthSelected: (YearMonth) -> Unit,
-    onEntryClick: (Long) -> Unit,
+    onEntryToggle: (Long) -> Unit,
+    onEditEntry: (Long) -> Unit,
+    onDeleteEntry: (Transaction) -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showMonthPicker by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        HomeTopBar()
+        HomeTopBar(onCalendarClick = onOpenCalendar)
         SummaryHeader(
             month = state.month,
             summary = state.summary,
-            onMonthClick = { showMonthPicker = true },
+            onMonthClick = {
+                SoundEffects.play(SoundEffect.CLICK)
+                showMonthPicker = true
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
@@ -118,7 +156,10 @@ fun HomeContent(
             )
             else -> HomeList(
                 items = state.items,
-                onEntryClick = onEntryClick,
+                expandedEntryId = state.expandedEntryId,
+                onEntryToggle = onEntryToggle,
+                onEditEntry = onEditEntry,
+                onDeleteEntry = onDeleteEntry,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -139,19 +180,31 @@ fun HomeContent(
 }
 
 @Composable
-private fun HomeTopBar() {
-    Box(
+private fun HomeTopBar(onCalendarClick: () -> Unit) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .padding(horizontal = 16.dp),
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.CenterStart),
+            modifier = Modifier.weight(1f),
         )
+        IconButton(
+            onClick = {
+                SoundEffects.play(SoundEffect.CLICK)
+                onCalendarClick()
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CalendarMonth,
+                contentDescription = stringResource(R.string.home_calendar_content_description),
+            )
+        }
     }
 }
 
@@ -251,7 +304,10 @@ private fun SummaryColumn(
 @Composable
 private fun HomeList(
     items: List<HomeListItem>,
-    onEntryClick: (Long) -> Unit,
+    expandedEntryId: Long?,
+    onEntryToggle: (Long) -> Unit,
+    onEditEntry: (Long) -> Unit,
+    onDeleteEntry: (Transaction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -270,9 +326,22 @@ private fun HomeList(
             when (item) {
                 is HomeListItem.DayHeader -> DayHeaderRow(item)
                 is HomeListItem.Entry -> {
-                    EntryRow(
+                    val transaction = item.transaction.transaction
+                    EntryItem(
                         entry = item.transaction,
-                        onClick = { onEntryClick(item.transaction.transaction.id) },
+                        expanded = expandedEntryId == transaction.id,
+                        onToggle = {
+                            SoundEffects.play(SoundEffect.CLICK)
+                            onEntryToggle(transaction.id)
+                        },
+                        onEdit = {
+                            SoundEffects.play(SoundEffect.CLICK)
+                            onEditEntry(transaction.id)
+                        },
+                        onDelete = {
+                            SoundEffects.play(SoundEffect.CLICK)
+                            onDeleteEntry(transaction)
+                        },
                     )
                     if (items.getOrNull(index + 1) is HomeListItem.Entry) {
                         HorizontalDivider(
@@ -325,9 +394,12 @@ private fun DayHeaderRow(header: HomeListItem.DayHeader) {
 }
 
 @Composable
-private fun EntryRow(
+private fun EntryItem(
     entry: TransactionWithCategory,
-    onClick: () -> Unit,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val transaction = entry.transaction
     val category = entry.category
@@ -337,42 +409,161 @@ private fun EntryRow(
     } else {
         transaction.amountMinor
     }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(category.colorArgb)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = categoryIcon(category.iconKey),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = formatAmount(signedMinor),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+        if (expanded) {
+            EntryDetails(
+                entry = entry,
+                signedMinor = signedMinor,
+                onEdit = onEdit,
+                onDelete = onDelete,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryDetails(
+    entry: TransactionWithCategory,
+    signedMinor: Long,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val transaction = entry.transaction
+    val category = entry.category
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color(category.colorArgb)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = categoryIcon(category.iconKey),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = category.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            DetailRow(
+                label = stringResource(R.string.home_detail_type),
+                value = stringResource(
+                    if (transaction.type == TransactionType.INCOME) {
+                        R.string.entry_type_income
+                    } else {
+                        R.string.entry_type_expense
+                    },
+                ),
+            )
+            DetailRow(
+                label = stringResource(R.string.home_detail_amount),
+                value = formatAmount(signedMinor),
+            )
+            DetailRow(
+                label = stringResource(R.string.home_detail_description),
+                value = transaction.note.ifBlank {
+                    stringResource(R.string.home_detail_no_description)
+                },
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDelete) {
+                    Text(
+                        text = stringResource(R.string.home_action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(onClick = onEdit) {
+                    Text(text = stringResource(R.string.home_action_edit))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(
+    label: String,
+    value: String,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(vertical = 2.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Color(category.colorArgb)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = categoryIcon(category.iconKey),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
         Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(96.dp),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = formatAmount(signedMinor),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
         )
     }
 }
@@ -397,100 +588,6 @@ private fun EmptyHomeContent(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
     }
-}
-
-@Composable
-private fun MonthYearPickerDialog(
-    selectedMonth: YearMonth,
-    onMonthSelected: (YearMonth) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val currentMonth = YearMonth.now()
-    val locale = LocalConfiguration.current.locales[0]
-    var year by rememberSaveable { mutableIntStateOf(selectedMonth.year) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.home_month_picker_title)) },
-        text = {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    IconButton(
-                        onClick = { year -= 1 },
-                        enabled = year > MIN_PICKER_YEAR,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ChevronLeft,
-                            contentDescription = stringResource(R.string.home_prev_year),
-                        )
-                    }
-                    Text(
-                        text = year.toString(),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    IconButton(
-                        onClick = { year += 1 },
-                        enabled = year < currentMonth.year,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ChevronRight,
-                            contentDescription = stringResource(R.string.home_next_year),
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                for (row in 0 until 3) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        for (column in 0 until 4) {
-                            val monthNumber = row * 4 + column + 1
-                            val month = YearMonth.of(year, Month.of(monthNumber))
-                            val selected = month == selectedMonth
-                            val enabled = !month.isAfter(currentMonth)
-                            Surface(
-                                onClick = { onMonthSelected(month) },
-                                enabled = enabled,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(ListRowMinHeight),
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.Transparent
-                                },
-                                contentColor = when {
-                                    selected -> MaterialTheme.colorScheme.onPrimary
-                                    !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                },
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = month.month.getDisplayName(TextStyle.SHORT, locale),
-                                        style = MaterialTheme.typography.labelLarge,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.action_cancel))
-            }
-        },
-    )
 }
 
 private val PreviewFood = Category(
@@ -589,7 +686,10 @@ private fun HomeEmptyPreview() {
                     isLoading = false,
                 ),
                 onMonthSelected = {},
-                onEntryClick = {},
+                onEntryToggle = {},
+                onEditEntry = {},
+                onDeleteEntry = {},
+                onOpenCalendar = {},
             )
         }
     }
@@ -606,7 +706,30 @@ private fun HomeNormalPreview() {
             HomeContent(
                 state = PreviewNormalState,
                 onMonthSelected = {},
-                onEntryClick = {},
+                onEntryToggle = {},
+                onEditEntry = {},
+                onDeleteEntry = {},
+                onOpenCalendar = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomeExpandedPreview() {
+    BudgetTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            HomeContent(
+                state = PreviewNormalState.copy(expandedEntryId = 1),
+                onMonthSelected = {},
+                onEntryToggle = {},
+                onEditEntry = {},
+                onDeleteEntry = {},
+                onOpenCalendar = {},
             )
         }
     }
