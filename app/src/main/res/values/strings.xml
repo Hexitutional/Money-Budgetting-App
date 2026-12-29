@@ -64,4 +64,14 @@
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_change_month">Change month</string>
     <string name="calendar_back">Back</string>
+    <string name="chart_type_expenses">Expenses</string>
+    <string name="chart_type_income">Income</string>
+    <string name="chart_period_day">Day</string>
+    <string name="chart_period_month">Month</string>
+    <string name="chart_period_year">Year</string>
+    <string name="chart_previous_day">Previous day</string>
+    <string name="chart_next_day">Next day</string>
+    <string name="chart_change_date">Change date</string>
+    <string name="chart_other">Other</string>
+    <string name="chart_empty">No data for this period</string>
 </resources>

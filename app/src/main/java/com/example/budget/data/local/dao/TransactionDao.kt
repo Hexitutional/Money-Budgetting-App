@@ -117,6 +117,10 @@ interface TransactionDao {
         endEpochDayExclusive: Long,
     ): Flow<List<CategoryTotalRow>>
 
+    /** Observes the earliest transaction date as epoch day, or null when there are none. */
+    @Query("SELECT MIN(dateEpochDay) FROM transactions")
+    fun observeEarliestDateEpochDay(): Flow<Long?>
+
     /** Observes per-month income and expense totals, newest month first. */
     @Query(
         """

@@ -76,6 +76,12 @@ class TransactionRepository @Inject constructor(
                 }
             }
 
+    /** Observes the date of the earliest transaction, or null when there are none. */
+    fun observeEarliestDate(): Flow<LocalDate?> =
+        transactionDao.observeEarliestDateEpochDay().map { epochDay ->
+            epochDay?.let(LocalDate::ofEpochDay)
+        }
+
     /** Observes per-month totals, newest month first. */
     fun observeMonthlyTotals(): Flow<List<MonthlyTotals>> =
         transactionDao.observeMonthlyTotals().map { rows ->
