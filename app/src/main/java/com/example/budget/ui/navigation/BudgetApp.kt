@@ -7,10 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.budget.ui.balance.BalanceScreen
 import com.example.budget.ui.chart.ChartScreen
 import com.example.budget.ui.components.BudgetBottomBar
@@ -24,7 +26,7 @@ fun BudgetApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute != BudgetRoutes.ENTRY
+    val showBottomBar = currentRoute != BudgetRoutes.ENTRY_ROUTE
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -41,7 +43,7 @@ fun BudgetApp() {
                             restoreState = true
                         }
                     },
-                    onAddClick = { navController.navigate(BudgetRoutes.ENTRY) },
+                    onAddClick = { navController.navigate(BudgetRoutes.entryRoute()) },
                 )
             }
         },
@@ -55,8 +57,16 @@ fun BudgetApp() {
             composable(BudgetRoutes.CHART) { ChartScreen() }
             composable(BudgetRoutes.BALANCE) { BalanceScreen() }
             composable(BudgetRoutes.SETTINGS) { SettingsScreen() }
-            composable(BudgetRoutes.ENTRY) {
-                EntryScreen(onCancel = { navController.popBackStack() })
+            composable(
+                route = BudgetRoutes.ENTRY_ROUTE,
+                arguments = listOf(
+                    navArgument(BudgetRoutes.ENTRY_ARG_TRANSACTION_ID) {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                ),
+            ) {
+                EntryScreen(onDone = { navController.popBackStack() })
             }
         }
     }

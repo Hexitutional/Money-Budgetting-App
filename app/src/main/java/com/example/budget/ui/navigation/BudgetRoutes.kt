@@ -16,6 +16,16 @@ object BudgetRoutes {
     const val BALANCE = "balance"
     const val SETTINGS = "settings"
     const val ENTRY = "entry"
+    const val ENTRY_ARG_TRANSACTION_ID = "transactionId"
+    const val ENTRY_ROUTE = "$ENTRY?$ENTRY_ARG_TRANSACTION_ID={$ENTRY_ARG_TRANSACTION_ID}"
+
+    /** Builds the entry route, optionally opening an existing transaction for editing. */
+    fun entryRoute(transactionId: Long? = null): String =
+        if (transactionId == null) {
+            ENTRY
+        } else {
+            "$ENTRY?$ENTRY_ARG_TRANSACTION_ID=$transactionId"
+        }
 }
 
 /** Tabs shown in the bottom navigation bar; the centre "+" is not a tab. */

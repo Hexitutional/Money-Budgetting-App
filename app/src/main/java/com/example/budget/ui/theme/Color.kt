@@ -8,6 +8,9 @@ val AccentYellow = Color(0xFFFFD54F)
 /** Content colour placed on top of [AccentYellow]. */
 val OnAccentDark = Color(0xFF1A1A1A)
 
+/** Selected segment fill in the Entry screen type switch. */
+val SegmentSelected = Color(0xFFFFFFFF)
+
 val BackgroundDark = Color(0xFF121212)
 val SurfaceDark = Color(0xFF1E1E1E)
 val SurfaceVariantDark = Color(0xFF2A2A2A)

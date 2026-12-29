@@ -113,7 +113,7 @@ transactions, receipt photos, per-category budgets, bar/line trend charts, widge
 ## Milestones
 1. [x] Project setup: Hilt, theme (dark + accent), 5-slot bottom bar with raised +, stub screens
 2. [x] Data layer: Room entities, DAOs, seed presets, DataStore, repositories, tests
-3. [ ] Entry screen: category grid, calculator, date picker, note, check, edit mode
+3. [x] Entry screen: category grid, calculator, date picker, note, check, edit mode
 4. [ ] Home: month selector, monthly summary, date-grouped list, edit and delete
 5. [ ] Chart: donut, Expenses/Income switch, Day/Month/Year filter, legend, ranked list
 6. [ ] Balance tab: month history with running total, gain goals and contributions
