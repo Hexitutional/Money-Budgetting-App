@@ -117,6 +117,20 @@ interface TransactionDao {
         endEpochDayExclusive: Long,
     ): Flow<List<CategoryTotalRow>>
 
+    /**
+     * Observes all transactions of [type] joined with their category, newest date first and
+     * newest created first within a day.
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE type = :type
+        ORDER BY dateEpochDay DESC, createdAtMillis DESC, id DESC
+        """,
+    )
+    fun observeByTypeWithCategory(type: TransactionType): Flow<List<TransactionWithCategoryRow>>
+
     /** Observes the earliest transaction date as epoch day, or null when there are none. */
     @Query("SELECT MIN(dateEpochDay) FROM transactions")
     fun observeEarliestDateEpochDay(): Flow<Long?>

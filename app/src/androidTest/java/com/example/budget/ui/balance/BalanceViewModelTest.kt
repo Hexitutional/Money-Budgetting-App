@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.budget.data.createTestDatabase
 import com.example.budget.data.local.BudgetDatabase
-import com.example.budget.data.repository.CategoryRepository
 import com.example.budget.data.repository.GoalRepository
 import com.example.budget.data.repository.TransactionRepository
 import com.example.budget.domain.model.Transaction
@@ -28,7 +27,6 @@ class BalanceViewModelTest {
     private lateinit var database: BudgetDatabase
     private lateinit var transactionRepository: TransactionRepository
     private lateinit var goalRepository: GoalRepository
-    private lateinit var categoryRepository: CategoryRepository
     private lateinit var viewModel: BalanceViewModel
     private var foodId: Long = 0
     private var partTimeId: Long = 0
@@ -46,14 +44,13 @@ class BalanceViewModelTest {
             transactionDao = database.transactionDao(),
             database = database,
         )
-        categoryRepository = CategoryRepository(database.categoryDao())
         runBlocking {
             foodId = database.categoryDao().getActiveByType(TransactionType.EXPENSE)
                 .first { it.name == "Food" }.id
             partTimeId = database.categoryDao().getActiveByType(TransactionType.INCOME)
                 .first { it.name == "Part-time" }.id
         }
-        viewModel = BalanceViewModel(transactionRepository, goalRepository, categoryRepository)
+        viewModel = BalanceViewModel(transactionRepository, goalRepository)
     }
 
     @After
@@ -66,13 +63,14 @@ class BalanceViewModelTest {
         type: TransactionType,
         amountMinor: Long,
         date: LocalDate,
+        note: String = "",
     ) = transactionRepository.insertTransaction(
         Transaction(
             id = 0,
             type = type,
             amountMinor = amountMinor,
             categoryId = if (type == TransactionType.EXPENSE) foodId else partTimeId,
-            note = "",
+            note = note,
             date = date,
             createdAtMillis = 1,
         ),
@@ -82,13 +80,12 @@ class BalanceViewModelTest {
         withTimeout(5_000) { viewModel.uiState.first(predicate) }
 
     @Test
-    fun emptyState_hasZeroBalanceAndEmptySectionsWithIncomeCategories() = runBlocking {
+    fun emptyState_hasZeroBalanceAndEmptySections() = runBlocking {
         val state = awaitState { !it.isLoading }
 
         assertEquals(0L, state.totalBalanceMinor)
         assertTrue(state.monthHistory.isEmpty())
         assertTrue(state.goals.isEmpty())
-        assertTrue(state.incomeCategories.any { it.name == "Part-time" })
     }
 
     @Test
@@ -112,22 +109,51 @@ class BalanceViewModelTest {
     }
 
     @Test
-    fun goals_showSavedProgressAndReachedState() = runBlocking {
-        val laptopId = goalRepository.addGoal("Laptop", 100_00L)
-        goalRepository.addGoal("Phone", 50_00L)
-        goalRepository.addContribution(laptopId, 40_00L, today, "first gig")
+    fun everyGoal_countsAllTimeIncomeAsSaved() = runBlocking {
+        goalRepository.addGoal("Laptop", 100_00L)
+        goalRepository.addGoal("Phone", 30_00L)
+        insertTransaction(TransactionType.INCOME, 40_00L, today, "side gig")
+        insertTransaction(TransactionType.EXPENSE, 10_00L, today, "coffee")
 
         val state = awaitState { !it.isLoading && it.goals.size == 2 && it.goals.any { g -> g.savedMinor > 0L } }
 
-        val laptop = state.goals.first { it.goal.id == laptopId }
-        assertEquals("Laptop", laptop.goal.name)
+        val laptop = state.goals.first { it.goal.name == "Laptop" }
         assertEquals(40_00L, laptop.savedMinor)
         assertEquals(0.4f, laptop.percent, 0.001f)
         assertFalse(laptop.isReached)
 
         val phone = state.goals.first { it.goal.name == "Phone" }
-        assertEquals(0f, phone.percent, 0.001f)
-        assertFalse(phone.isReached)
+        assertEquals(40_00L, phone.savedMinor)
+        assertEquals(1f, phone.percent, 0.001f)
+        assertTrue(phone.isReached)
+    }
+
+    @Test
+    fun goalsWithNoIncome_haveZeroSaved() = runBlocking {
+        goalRepository.addGoal("Laptop", 500_00L)
+        insertTransaction(TransactionType.EXPENSE, 25_00L, today)
+
+        val state = awaitState { !it.isLoading && it.goals.isNotEmpty() }
+
+        val laptop = state.goals.single()
+        assertEquals(0L, laptop.savedMinor)
+        assertEquals(0f, laptop.percent, 0.001f)
+        assertFalse(laptop.isReached)
+    }
+
+    @Test
+    fun goals_reactToNewIncomeEntries() = runBlocking {
+        goalRepository.addGoal("Laptop", 100_00L)
+        awaitState { !it.isLoading && it.goals.isNotEmpty() }
+
+        insertTransaction(TransactionType.INCOME, 25_00L, today, "first")
+        val afterFirst = awaitState { !it.isLoading && it.goals.single().savedMinor == 25_00L }
+        assertEquals(0.25f, afterFirst.goals.single().percent, 0.001f)
+
+        insertTransaction(TransactionType.INCOME, 80_00L, today, "second")
+        val afterSecond = awaitState { !it.isLoading && it.goals.single().savedMinor == 105_00L }
+        assertEquals(1f, afterSecond.goals.single().percent, 0.001f)
+        assertTrue(afterSecond.goals.single().isReached)
     }
 
     @Test
@@ -149,81 +175,5 @@ class BalanceViewModelTest {
         viewModel.addGoal("Laptop", 0L)
 
         assertTrue(goalRepository.observeActiveGoals().first().isEmpty())
-    }
-
-    @Test
-    fun addContribution_withIncomeSwitchOff_doesNotCreateIncomeTransaction() = runBlocking {
-        val goalId = goalRepository.addGoal("Laptop", 500_00L)
-        awaitState { !it.isLoading }
-
-        viewModel.addContribution(
-            goalId = goalId,
-            amountMinor = 100_00L,
-            date = today,
-            note = "payout",
-            alsoRecordAsIncome = false,
-            incomeCategoryId = null,
-        )
-        val state = awaitState { !it.isLoading && it.goals.any { g -> g.savedMinor == 100_00L } }
-
-        assertEquals(100_00L, state.goals.single().savedMinor)
-        assertEquals(0L, transactionRepository.observeAllTimeSummary().first().incomeMinor)
-    }
-
-    @Test
-    fun addContribution_withIncomeSwitchOn_createsIncomeInChosenCategory() = runBlocking {
-        val goalId = goalRepository.addGoal("Laptop", 500_00L)
-        awaitState { !it.isLoading }
-
-        viewModel.addContribution(
-            goalId = goalId,
-            amountMinor = 150_00L,
-            date = today,
-            note = "payout",
-            alsoRecordAsIncome = true,
-            incomeCategoryId = partTimeId,
-        )
-        val state = awaitState { !it.isLoading && it.goals.any { g -> g.savedMinor == 150_00L } }
-
-        assertEquals(150_00L, state.goals.single().savedMinor)
-        assertEquals(150_00L, transactionRepository.observeAllTimeSummary().first().incomeMinor)
-        val income = transactionRepository.observeCategoryTotals(
-            TransactionType.INCOME,
-            currentMonth.atDay(1),
-            currentMonth.plusMonths(1).atDay(1),
-        ).first()
-        assertEquals(partTimeId, income.single().categoryId)
-    }
-
-    @Test
-    fun addContribution_withIncomeSwitchOnButNoCategory_isIgnored() = runBlocking {
-        val goalId = goalRepository.addGoal("Laptop", 500_00L)
-        awaitState { !it.isLoading }
-
-        viewModel.addContribution(
-            goalId = goalId,
-            amountMinor = 150_00L,
-            date = today,
-            note = "",
-            alsoRecordAsIncome = true,
-            incomeCategoryId = null,
-        )
-
-        assertTrue(goalRepository.observeSavedTotals().first().isEmpty())
-        assertEquals(0L, transactionRepository.observeAllTimeSummary().first().incomeMinor)
-    }
-
-    @Test
-    fun addContribution_canReachGoal() = runBlocking {
-        val goalId = goalRepository.addGoal("Phone", 100_00L)
-        awaitState { !it.isLoading }
-
-        viewModel.addContribution(goalId, 100_00L, today, "", false, null)
-        val state = awaitState { !it.isLoading && it.goals.any { g -> g.isReached } }
-
-        val goal = state.goals.single()
-        assertEquals(100_00L, goal.savedMinor)
-        assertEquals(1f, goal.percent, 0.001f)
-        assertTrue(goal.isReached)
     }
 }

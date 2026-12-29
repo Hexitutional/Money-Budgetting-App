@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,7 +23,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,18 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.budget.R
-import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.GainGoal
 import com.example.budget.domain.model.MonthBalance
-import com.example.budget.domain.model.TransactionType
 import com.example.budget.domain.money.formatAmount
 import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
@@ -62,7 +56,6 @@ fun BalanceScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var showNewGoalDialog by rememberSaveable { mutableStateOf(false) }
-    var contributionGoalId by rememberSaveable { mutableLongStateOf(-1L) }
 
     BalanceContent(
         state = state,
@@ -71,10 +64,6 @@ fun BalanceScreen(
         onNewGoalClick = {
             SoundEffects.play(SoundEffect.CLICK)
             showNewGoalDialog = true
-        },
-        onAddContributionClick = { goalId ->
-            SoundEffects.play(SoundEffect.CLICK)
-            contributionGoalId = goalId
         },
         modifier = modifier,
     )
@@ -88,26 +77,6 @@ fun BalanceScreen(
             onDismiss = { showNewGoalDialog = false },
         )
     }
-
-    if (contributionGoalId >= 0L && !state.isLoading) {
-        ContributionDialog(
-            title = stringResource(R.string.goal_contribution_add_title),
-            showIncomeOption = true,
-            incomeCategories = state.incomeCategories,
-            onSave = { amountMinor, date, note, alsoRecordAsIncome, incomeCategoryId ->
-                viewModel.addContribution(
-                    goalId = contributionGoalId,
-                    amountMinor = amountMinor,
-                    date = date,
-                    note = note,
-                    alsoRecordAsIncome = alsoRecordAsIncome,
-                    incomeCategoryId = incomeCategoryId,
-                )
-                contributionGoalId = -1L
-            },
-            onDismiss = { contributionGoalId = -1L },
-        )
-    }
 }
 
 /** Stateless Balance screen content. */
@@ -117,7 +86,6 @@ fun BalanceContent(
     onMonthClick: (YearMonth) -> Unit,
     onGoalClick: (Long) -> Unit,
     onNewGoalClick: () -> Unit,
-    onAddContributionClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -179,7 +147,12 @@ fun BalanceContent(
                         text = stringResource(R.string.balance_goals_title),
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onNewGoalClick) {
+                    TextButton(
+                        onClick = {
+                            SoundEffects.play(SoundEffect.CLICK)
+                            onNewGoalClick()
+                        },
+                    ) {
                         Text(text = stringResource(R.string.balance_new_goal))
                     }
                 }
@@ -198,10 +171,6 @@ fun BalanceContent(
                         onClick = {
                             SoundEffects.play(SoundEffect.CLICK)
                             onGoalClick(progress.goal.id)
-                        },
-                        onAddClick = {
-                            SoundEffects.play(SoundEffect.CLICK)
-                            onAddContributionClick(progress.goal.id)
                         },
                     )
                 }
@@ -329,12 +298,7 @@ private fun MonthRow(
 private fun GoalCard(
     progress: GoalProgress,
     onClick: () -> Unit,
-    onAddClick: () -> Unit,
 ) {
-    val addDescription = stringResource(
-        R.string.balance_goal_add_description,
-        progress.goal.name,
-    )
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -361,27 +325,21 @@ private fun GoalCard(
             Spacer(modifier = Modifier.height(8.dp))
             GoalProgressBar(progress = progress.percent)
             Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.balance_goal_saved,
-                        formatAmount(progress.savedMinor),
-                        formatAmount(progress.goal.targetMinor),
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    onClick = onAddClick,
-                    modifier = Modifier.semantics { contentDescription = addDescription },
-                ) {
-                    Text(text = stringResource(R.string.balance_goal_add))
-                }
-            }
+            Text(
+                text = stringResource(
+                    R.string.balance_goal_saved,
+                    formatAmount(progress.savedMinor),
+                    formatAmount(progress.goal.targetMinor),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.balance_goal_income_source),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -441,11 +399,11 @@ private val PreviewGoals = listOf(
         goal = GainGoal(
             id = 2,
             name = "Emergency fund",
-            targetMinor = 1000_00L,
+            targetMinor = 250_00L,
             createdAtMillis = 1,
             isArchived = false,
         ),
-        savedMinor = 1000_00L,
+        savedMinor = 320_00L,
         percent = 1f,
         isReached = true,
     ),
@@ -458,9 +416,6 @@ private val PreviewBalanceState = BalanceUiState(
         MonthBalance(YearMonth.of(2026, 11), 100_00L, 150_00L, -50_00L, 0L),
     ),
     goals = PreviewGoals,
-    incomeCategories = listOf(
-        Category(1, "Part-time", TransactionType.INCOME, "part_time", 0xFF4DB6AC.toInt(), true, 0, false),
-    ),
     isLoading = false,
 )
 
@@ -477,7 +432,6 @@ private fun BalanceNormalPreview() {
                 onMonthClick = {},
                 onGoalClick = {},
                 onNewGoalClick = {},
-                onAddContributionClick = {},
             )
         }
     }
@@ -496,7 +450,6 @@ private fun BalanceEmptyPreview() {
                 onMonthClick = {},
                 onGoalClick = {},
                 onNewGoalClick = {},
-                onAddContributionClick = {},
             )
         }
     }

@@ -4,24 +4,23 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.budget.data.repository.GoalRepository
+import com.example.budget.data.repository.TransactionRepository
 import com.example.budget.domain.model.GainGoal
-import com.example.budget.domain.model.GoalContribution
+import com.example.budget.domain.model.TransactionType
+import com.example.budget.domain.model.TransactionWithCategory
 import com.example.budget.ui.navigation.BudgetRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
-/** UI state for a goal's detail screen with its contributions. */
+/** UI state for a goal's detail screen with the income entries that count toward it. */
 data class GoalDetailUiState(
     val goal: GainGoal? = null,
     val savedMinor: Long = 0L,
-    val contributions: List<GoalContribution> = emptyList(),
-    val pendingUndo: GoalContribution? = null,
+    val incomeEntries: List<TransactionWithCategory> = emptyList(),
     val isLoading: Boolean = true,
 ) {
     /** Saved / target fraction clamped to 0..1. */
@@ -32,31 +31,29 @@ data class GoalDetailUiState(
             return (savedMinor.toDouble() / target).coerceIn(0.0, 1.0).toFloat()
         }
 
-    /** Whether the goal's saved total has reached its target. */
+    /** Whether the goal's saved total (all-time income) has reached its target. */
     val isReached: Boolean
         get() = goal?.let { savedMinor >= it.targetMinor } ?: false
 }
 
-/** ViewModel for the goal detail route: progress, contribution list, edit and delete/undo. */
+/** ViewModel for the goal detail route: progress and the income entries feeding the goal. */
 @HiltViewModel
 class GoalDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val goalRepository: GoalRepository,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     private val goalId: Long = savedStateHandle.get<Long>(BudgetRoutes.GOAL_ARG_ID) ?: -1L
-    private val pendingUndo = MutableStateFlow<GoalContribution?>(null)
 
     val uiState: StateFlow<GoalDetailUiState> = combine(
         goalRepository.observeGoal(goalId),
-        goalRepository.observeContributions(goalId),
-        goalRepository.observeSavedTotals(),
-        pendingUndo,
-    ) { goal, contributions, savedTotals, deleted ->
+        transactionRepository.observeAllTimeSummary(),
+        transactionRepository.observeTransactionsByType(TransactionType.INCOME),
+    ) { goal, summary, incomeEntries ->
         GoalDetailUiState(
             goal = goal,
-            savedMinor = savedTotals[goalId] ?: 0L,
-            contributions = contributions,
-            pendingUndo = deleted,
+            savedMinor = summary.incomeMinor,
+            incomeEntries = incomeEntries,
             isLoading = false,
         )
     }.stateIn(
@@ -64,32 +61,4 @@ class GoalDetailViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = GoalDetailUiState(),
     )
-
-    /** Updates an existing contribution when its amount is positive. */
-    fun updateContribution(contribution: GoalContribution) {
-        if (contribution.amountMinor <= 0L) return
-        viewModelScope.launch { goalRepository.updateContribution(contribution) }
-    }
-
-    /** Deletes [contribution] and keeps it until the Undo snackbar is dismissed. */
-    fun deleteContribution(contribution: GoalContribution) {
-        viewModelScope.launch {
-            goalRepository.deleteContribution(contribution.id)
-            pendingUndo.value = contribution
-        }
-    }
-
-    /** Restores the last deleted contribution. */
-    fun undoDelete() {
-        val contribution = pendingUndo.value ?: return
-        viewModelScope.launch {
-            goalRepository.restoreContribution(contribution)
-            pendingUndo.value = null
-        }
-    }
-
-    /** Clears the pending Undo when the snackbar is dismissed without action. */
-    fun dismissUndo() {
-        pendingUndo.value = null
-    }
 }

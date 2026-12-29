@@ -76,6 +76,10 @@ class TransactionRepository @Inject constructor(
                 }
             }
 
+    /** Observes all transactions of [type] joined with their category, newest first. */
+    fun observeTransactionsByType(type: TransactionType): Flow<List<TransactionWithCategory>> =
+        transactionDao.observeByTypeWithCategory(type).map { rows -> rows.map { it.toDomain() } }
+
     /** Observes the date of the earliest transaction, or null when there are none. */
     fun observeEarliestDate(): Flow<LocalDate?> =
         transactionDao.observeEarliestDateEpochDay().map { epochDay ->
