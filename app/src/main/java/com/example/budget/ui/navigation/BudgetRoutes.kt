@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.budget.R
+import com.example.budget.domain.model.TransactionType
 
 /** Route names used by the app's navigation graph. */
 object BudgetRoutes {
@@ -18,6 +19,11 @@ object BudgetRoutes {
     const val ENTRY = "entry"
     const val ENTRY_ARG_TRANSACTION_ID = "transactionId"
     const val ENTRY_ROUTE = "$ENTRY?$ENTRY_ARG_TRANSACTION_ID={$ENTRY_ARG_TRANSACTION_ID}"
+    const val CATEGORY = "category"
+    const val CATEGORY_ARG_ID = "categoryId"
+    const val CATEGORY_ARG_TYPE = "type"
+    const val CATEGORY_ROUTE =
+        "$CATEGORY?$CATEGORY_ARG_ID={$CATEGORY_ARG_ID}&$CATEGORY_ARG_TYPE={$CATEGORY_ARG_TYPE}"
 
     /** Builds the entry route, optionally opening an existing transaction for editing. */
     fun entryRoute(transactionId: Long? = null): String =
@@ -26,6 +32,10 @@ object BudgetRoutes {
         } else {
             "$ENTRY?$ENTRY_ARG_TRANSACTION_ID=$transactionId"
         }
+
+    /** Builds the category editor route for a new ([categoryId] null) or existing category. */
+    fun categoryRoute(type: TransactionType, categoryId: Long? = null): String =
+        "$CATEGORY?$CATEGORY_ARG_ID=${categoryId ?: -1L}&$CATEGORY_ARG_TYPE=${type.name}"
 }
 
 /** Tabs shown in the bottom navigation bar; the centre "+" is not a tab. */

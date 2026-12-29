@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backspace
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
@@ -67,6 +68,7 @@ import com.example.budget.R
 import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.domain.money.formatAmount
+import com.example.budget.domain.money.formatExpression
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
 import com.example.budget.ui.theme.OnAccentDark
@@ -85,6 +87,8 @@ private val EntryDateFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.get
 @Composable
 fun EntryScreen(
     onDone: () -> Unit,
+    onAddCategory: (TransactionType) -> Unit,
+    onEditCategory: (Long, TransactionType) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EntryViewModel = hiltViewModel(),
 ) {
@@ -98,6 +102,8 @@ fun EntryScreen(
         EntryContent(
             state = state,
             onCancel = onDone,
+            onAddCategory = onAddCategory,
+            onEditCategory = onEditCategory,
             onTypeSelected = viewModel::onTypeSelected,
             onCategorySelected = viewModel::onCategorySelected,
             onDigit = viewModel::onDigit,
@@ -142,6 +148,8 @@ fun EntryScreen(
 fun EntryContent(
     state: EntryUiState,
     onCancel: () -> Unit,
+    onAddCategory: (TransactionType) -> Unit,
+    onEditCategory: (Long, TransactionType) -> Unit,
     onTypeSelected: (TransactionType) -> Unit,
     onCategorySelected: (Long) -> Unit,
     onDigit: (Char) -> Unit,
@@ -161,7 +169,7 @@ fun EntryContent(
     val displayAmount = when {
         state.evaluatedMinor != null -> formatAmount(state.evaluatedMinor)
         state.expression.isEmpty() -> stringResource(R.string.entry_amount_default)
-        else -> state.expression
+        else -> formatExpression(state.expression)
     }
     val today = LocalDate.now()
     val dateLabel = if (state.date == today) {
@@ -190,6 +198,9 @@ fun EntryContent(
         CategoryGrid(
             categories = state.categories,
             selectedCategoryId = state.selectedCategoryId,
+            type = state.type,
+            onAddCategory = onAddCategory,
+            onEditCategory = onEditCategory,
             onCategorySelected = onCategorySelected,
             modifier = Modifier
                 .weight(1f)
@@ -347,6 +358,9 @@ private fun EntryTypeSwitch(
 private fun CategoryGrid(
     categories: List<Category>,
     selectedCategoryId: Long?,
+    type: TransactionType,
+    onAddCategory: (TransactionType) -> Unit,
+    onEditCategory: (Long, TransactionType) -> Unit,
     onCategorySelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -357,26 +371,67 @@ private fun CategoryGrid(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item(key = "add_category") {
+            AddCategoryCell(onClick = { onAddCategory(type) })
+        }
         items(items = categories, key = { it.id }) { category ->
             CategoryCell(
                 category = category,
                 selected = category.id == selectedCategoryId,
                 onClick = { onCategorySelected(category.id) },
+                onLongClick = { onEditCategory(category.id, type) },
             )
         }
     }
 }
 
 @Composable
-private fun CategoryCell(
-    category: Category,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
+private fun AddCategoryCell(onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = stringResource(R.string.category_add_content_description),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.category_add),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CategoryCell(
+    category: Category,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -693,6 +748,8 @@ private fun EntryContentAddPreview() {
                 note = "Lunch with team",
             ),
             onCancel = {},
+            onAddCategory = {},
+            onEditCategory = { _, _ -> },
             onTypeSelected = {},
             onCategorySelected = {},
             onDigit = {},
@@ -724,6 +781,8 @@ private fun EntryContentEditPreview() {
                 errorMessageRes = R.string.entry_error_amount_positive,
             ),
             onCancel = {},
+            onAddCategory = {},
+            onEditCategory = { _, _ -> },
             onTypeSelected = {},
             onCategorySelected = {},
             onDigit = {},

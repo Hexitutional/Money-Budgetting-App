@@ -13,7 +13,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.budget.domain.model.TransactionType
 import com.example.budget.ui.balance.BalanceScreen
+import com.example.budget.ui.category.CategoryEditorScreen
 import com.example.budget.ui.chart.ChartScreen
 import com.example.budget.ui.components.BudgetBottomBar
 import com.example.budget.ui.entry.EntryScreen
@@ -26,7 +28,8 @@ fun BudgetApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute != BudgetRoutes.ENTRY_ROUTE
+    val showBottomBar = currentRoute != BudgetRoutes.ENTRY_ROUTE &&
+        currentRoute != BudgetRoutes.CATEGORY_ROUTE
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -72,7 +75,30 @@ fun BudgetApp() {
                     },
                 ),
             ) {
-                EntryScreen(onDone = { navController.popBackStack() })
+                EntryScreen(
+                    onDone = { navController.popBackStack() },
+                    onAddCategory = { type ->
+                        navController.navigate(BudgetRoutes.categoryRoute(type))
+                    },
+                    onEditCategory = { categoryId, type ->
+                        navController.navigate(BudgetRoutes.categoryRoute(type, categoryId))
+                    },
+                )
+            }
+            composable(
+                route = BudgetRoutes.CATEGORY_ROUTE,
+                arguments = listOf(
+                    navArgument(BudgetRoutes.CATEGORY_ARG_ID) {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                    navArgument(BudgetRoutes.CATEGORY_ARG_TYPE) {
+                        type = NavType.StringType
+                        defaultValue = TransactionType.EXPENSE.name
+                    },
+                ),
+            ) {
+                CategoryEditorScreen(onDone = { navController.popBackStack() })
             }
         }
     }

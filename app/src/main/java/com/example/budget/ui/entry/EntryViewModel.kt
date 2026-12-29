@@ -10,7 +10,7 @@ import com.example.budget.data.repository.TransactionRepository
 import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.Transaction
 import com.example.budget.domain.model.TransactionType
-import com.example.budget.domain.money.formatAmount
+import com.example.budget.domain.money.formatAmountPlain
 import com.example.budget.domain.usecase.CalculatorEvaluator
 import com.example.budget.domain.usecase.CalculatorInput
 import com.example.budget.ui.navigation.BudgetRoutes
@@ -73,7 +73,13 @@ class EntryViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collectLatest { type ->
                     categoryRepository.observeActiveCategories(type).collect { categories ->
-                        _uiState.update { it.copy(categories = categories) }
+                        _uiState.update { state ->
+                            state.copy(
+                                categories = categories,
+                                selectedCategoryId = state.selectedCategoryId
+                                    ?.takeIf { id -> categories.any { it.id == id } },
+                            )
+                        }
                     }
                 }
         }
@@ -90,7 +96,7 @@ class EntryViewModel @Inject constructor(
                 isEditing = true,
                 type = transaction.type,
                 selectedCategoryId = transaction.categoryId,
-                expression = formatAmount(transaction.amountMinor),
+                expression = formatAmountPlain(transaction.amountMinor),
                 date = transaction.date,
                 note = transaction.note,
             )

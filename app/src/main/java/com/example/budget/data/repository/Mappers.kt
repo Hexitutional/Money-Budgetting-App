@@ -23,6 +23,17 @@ internal fun CategoryEntity.toDomain(): Category = Category(
     isArchived = isArchived,
 )
 
+internal fun Category.toEntity(): CategoryEntity = CategoryEntity(
+    id = id,
+    name = name,
+    type = type,
+    iconKey = iconKey,
+    colorArgb = colorArgb,
+    isPreset = isPreset,
+    sortOrder = sortOrder,
+    isArchived = isArchived,
+)
+
 internal fun TransactionEntity.toDomain(): Transaction = Transaction(
     id = id,
     type = type,

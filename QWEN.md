@@ -119,3 +119,4 @@ transactions, receipt photos, per-category budgets, bar/line trend charts, widge
 6. [ ] Balance tab: month history with running total, gain goals and contributions
 7. [ ] Settings: stub first (currency, theme, about); full design later with me
 8. [ ] Polish: empty states, accessibility, performance, release prep
+9. [x] Customization: thousands separators in amounts, custom categories (name, colour, icon, archive/restore)

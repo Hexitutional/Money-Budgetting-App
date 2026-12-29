@@ -36,4 +36,20 @@
     <string name="home_change_month">Change month</string>
     <string name="home_prev_year">Previous year</string>
     <string name="home_next_year">Next year</string>
+    <string name="category_add">Add</string>
+    <string name="category_add_content_description">Add new category</string>
+    <string name="category_editor_title_new">New category</string>
+    <string name="category_editor_title_edit">Edit category</string>
+    <string name="category_editor_preview_name">Category name</string>
+    <string name="category_editor_name_label">Name</string>
+    <string name="category_editor_color">Color</string>
+    <string name="category_editor_icon">Icon</string>
+    <string name="category_editor_color_description">Color %1$d</string>
+    <string name="category_editor_save">Save</string>
+    <string name="category_editor_archive">Archive category</string>
+    <string name="category_editor_archive_title">Archive category?</string>
+    <string name="category_editor_archive_message">It will be hidden from the Entry screen. Past entries keep it.</string>
+    <string name="category_editor_archive_confirm">Archive</string>
+    <string name="category_editor_archived_header">Archived</string>
+    <string name="category_editor_restore">Restore</string>
 </resources>
