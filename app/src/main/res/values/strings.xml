@@ -24,4 +24,16 @@
     <string name="entry_deleted">Entry deleted</string>
     <string name="entry_delete_title">Delete entry?</string>
     <string name="entry_delete_message">This entry will be removed. You can undo right after.</string>
+    <string name="home_summary_expenses">Expenses</string>
+    <string name="home_summary_income">Income</string>
+    <string name="home_summary_balance">Balance</string>
+    <string name="home_day_header">%1$s  %2$s</string>
+    <string name="home_day_expenses">Expenses: %1$s</string>
+    <string name="home_day_income">Income: %1$s</string>
+    <string name="home_empty_title">No entries this month</string>
+    <string name="home_empty_hint">Tap + to add your first entry</string>
+    <string name="home_month_picker_title">Select month</string>
+    <string name="home_change_month">Change month</string>
+    <string name="home_prev_year">Previous year</string>
+    <string name="home_next_year">Next year</string>
 </resources>

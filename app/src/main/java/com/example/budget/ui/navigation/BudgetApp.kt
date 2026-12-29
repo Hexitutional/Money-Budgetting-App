@@ -53,7 +53,13 @@ fun BudgetApp() {
             startDestination = BudgetRoutes.HOME,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(BudgetRoutes.HOME) { HomeScreen() }
+            composable(BudgetRoutes.HOME) {
+                HomeScreen(
+                    onEntryClick = { transactionId ->
+                        navController.navigate(BudgetRoutes.entryRoute(transactionId))
+                    },
+                )
+            }
             composable(BudgetRoutes.CHART) { ChartScreen() }
             composable(BudgetRoutes.BALANCE) { BalanceScreen() }
             composable(BudgetRoutes.SETTINGS) { SettingsScreen() }
