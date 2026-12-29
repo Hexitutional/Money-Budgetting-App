@@ -24,3 +24,9 @@ val SurfaceVariantLight = Color(0xFFEDEDEB)
 val OnBackgroundLight = Color(0xFF1A1A1A)
 val OnSurfaceVariantLight = Color(0xFF6B6B6B)
 val OutlineLight = Color(0xFFCACACA)
+
+/** Signed-amount colours: expenses are red, income is green. Never the only signal. */
+val ExpenseAmountDark = Color(0xFFFF6B6B)
+val IncomeAmountDark = Color(0xFF66BB6A)
+val ExpenseAmountLight = Color(0xFFD32F2F)
+val IncomeAmountLight = Color(0xFF2E7D32)

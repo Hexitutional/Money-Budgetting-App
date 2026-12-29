@@ -52,6 +52,7 @@ import com.example.budget.ui.components.MonthYearPickerDialog
 import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.LocalAmountColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -237,6 +238,7 @@ private fun DayCell(
     totals: DailyTotals?,
     modifier: Modifier = Modifier,
 ) {
+    val amountColors = LocalAmountColors.current
     Column(
         modifier = modifier
             .height(CalendarCellHeight)
@@ -262,7 +264,7 @@ private fun DayCell(
                 Text(
                     text = formatAmount(-totals.expensesMinor),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = amountColors.expense,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -271,7 +273,7 @@ private fun DayCell(
                 Text(
                     text = formatAmount(totals.incomeMinor),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = amountColors.income,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
