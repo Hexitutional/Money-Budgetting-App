@@ -36,10 +36,7 @@ private val DarkAccentGradient = AccentGradient(
     end = AccentYellowGradientEnd,
 )
 
-private val LightAccentGradient = AccentGradient(
-    start = AccentAmberLight,
-    end = AccentAmberLightGradientEnd,
-)
+private val LightAccentGradient = DarkAccentGradient
 
 /** Amount colours for the current theme; provided by [BudgetTheme]. */
 val LocalAmountColors = staticCompositionLocalOf { DarkAmountColors }
@@ -62,10 +59,10 @@ private val BudgetDarkColorScheme = darkColorScheme(
 )
 
 private val BudgetLightColorScheme = lightColorScheme(
-    primary = AccentAmberLight,
-    onPrimary = Color.White,
-    secondary = AccentAmberLight,
-    onSecondary = Color.White,
+    primary = AccentYellow,
+    onPrimary = OnAccentDark,
+    secondary = AccentYellow,
+    onSecondary = OnAccentDark,
     background = BackgroundLight,
     onBackground = OnBackgroundLight,
     surface = SurfaceLight,
