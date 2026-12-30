@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,10 +57,12 @@ import com.example.budget.domain.model.Category
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.ui.components.CategoryColors
 import com.example.budget.ui.components.CategoryIconChoices
+import com.example.budget.ui.components.GradientButton
 import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.categoryGradientBrush
 
 private const val PALETTE_COLUMNS = 6
 private const val ICON_COLUMNS = 5
@@ -216,7 +219,7 @@ fun CategoryEditorContent(
                     )
                 }
             }
-            Button(
+            GradientButton(
                 onClick = {
                     SoundEffects.play(SoundEffect.CLICK)
                     onSave()
@@ -286,7 +289,7 @@ private fun CategoryPreview(
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(Color(colorArgb)),
+                .background(categoryGradientBrush(Color(colorArgb))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -322,6 +325,10 @@ private fun ColorPicker(
                     val selected = colorArgb == selectedColor
                     val color = Color(colorArgb)
                     val checkTint = if (color.luminance() > 0.5f) Color.Black else Color.White
+                    val description = stringResource(
+                        R.string.category_editor_color_description,
+                        rowIndex * PALETTE_COLUMNS + columnIndex + 1,
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -346,16 +353,14 @@ private fun ColorPicker(
                                     SoundEffects.play(SoundEffect.CLICK)
                                     onColorSelected(colorArgb)
                                 },
-                            ),
+                            )
+                            .semantics { contentDescription = description },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (selected) {
                             Icon(
                                 imageVector = Icons.Outlined.Check,
-                                contentDescription = stringResource(
-                                    R.string.category_editor_color_description,
-                                    rowIndex * PALETTE_COLUMNS + columnIndex + 1,
-                                ),
+                                contentDescription = null,
                                 tint = checkTint,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -438,7 +443,7 @@ private fun ArchivedCategoryRow(
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Color(category.colorArgb)),
+                .background(categoryGradientBrush(Color(category.colorArgb))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

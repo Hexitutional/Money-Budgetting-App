@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,9 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +43,7 @@ import com.example.budget.domain.money.formatAmount
 import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.accentGradientBrush
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
@@ -51,32 +52,18 @@ import java.time.format.DateTimeFormatter
 fun BalanceScreen(
     onMonthClick: (YearMonth) -> Unit,
     onGoalClick: (Long) -> Unit,
+    onNewGoalClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BalanceViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    var showNewGoalDialog by rememberSaveable { mutableStateOf(false) }
-
     BalanceContent(
         state = state,
         onMonthClick = onMonthClick,
         onGoalClick = onGoalClick,
-        onNewGoalClick = {
-            SoundEffects.play(SoundEffect.CLICK)
-            showNewGoalDialog = true
-        },
+        onNewGoalClick = onNewGoalClick,
         modifier = modifier,
     )
-
-    if (showNewGoalDialog) {
-        NewGoalDialog(
-            onSave = { name, targetMinor ->
-                viewModel.addGoal(name, targetMinor)
-                showNewGoalDialog = false
-            },
-            onDismiss = { showNewGoalDialog = false },
-        )
-    }
 }
 
 /** Stateless Balance screen content. */
@@ -89,7 +76,7 @@ fun BalanceContent(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy", locale)
+    val monthFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Box(
@@ -227,6 +214,7 @@ private fun EmptySectionText(text: String) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthRow(
     month: MonthBalance,
@@ -264,7 +252,7 @@ private fun MonthRow(
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = stringResource(
                         R.string.balance_month_income,
@@ -377,7 +365,7 @@ internal fun GoalProgressBar(
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.primary),
+                .background(accentGradientBrush()),
         )
     }
 }
@@ -429,6 +417,33 @@ private fun BalanceNormalPreview() {
         ) {
             BalanceContent(
                 state = PreviewBalanceState,
+                onMonthClick = {},
+                onGoalClick = {},
+                onNewGoalClick = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun BalanceLongGoalPreview() {
+    BudgetTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            BalanceContent(
+                state = PreviewBalanceState.copy(
+                    goals = listOf(
+                        PreviewGoals.first().copy(
+                            goal = PreviewGoals.first().goal.copy(
+                                name = "Emergency fund for a new laptop and a short trip abroad",
+                                targetMinor = 12_000_00L,
+                            ),
+                        ),
+                    ),
+                ),
                 onMonthClick = {},
                 onGoalClick = {},
                 onNewGoalClick = {},

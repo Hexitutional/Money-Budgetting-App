@@ -1,5 +1,6 @@
 package com.example.budget.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -16,11 +17,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +32,7 @@ import com.example.budget.R
 import com.example.budget.ui.navigation.BudgetDestination
 import com.example.budget.ui.navigation.BudgetRoutes
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.accentGradientBrush
 
 /**
  * Five-slot bottom bar: Home, Chart, raised centre "+", Balance, Settings.
@@ -74,14 +77,15 @@ fun BudgetBottomBar(
                 )
             }
         }
-        Surface(
+        Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = (-24).dp)
-                .size(56.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            shadowElevation = 8.dp,
+                .size(56.dp)
+                .shadow(elevation = 8.dp, shape = CircleShape)
+                .clip(CircleShape)
+                .background(accentGradientBrush()),
+            contentAlignment = Alignment.Center,
         ) {
             IconButton(
                 onClick = {

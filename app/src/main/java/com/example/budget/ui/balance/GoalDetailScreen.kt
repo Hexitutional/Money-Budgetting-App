@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +50,7 @@ import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.categoryGradientBrush
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -75,7 +77,7 @@ fun GoalDetailContent(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", locale)
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d, yyyy", locale) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -199,7 +201,7 @@ private fun IncomeEntryRow(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(Color(category.colorArgb)),
+                .background(categoryGradientBrush(Color(category.colorArgb))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

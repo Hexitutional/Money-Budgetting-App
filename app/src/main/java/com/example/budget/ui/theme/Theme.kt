@@ -15,6 +15,12 @@ data class AmountColors(
     val income: Color,
 )
 
+/** Gradient stops used for accent-filled controls (FAB, progress bars, primary buttons). */
+data class AccentGradient(
+    val start: Color,
+    val end: Color,
+)
+
 private val DarkAmountColors = AmountColors(
     expense = ExpenseAmountDark,
     income = IncomeAmountDark,
@@ -25,8 +31,21 @@ private val LightAmountColors = AmountColors(
     income = IncomeAmountLight,
 )
 
+private val DarkAccentGradient = AccentGradient(
+    start = AccentYellow,
+    end = AccentYellowGradientEnd,
+)
+
+private val LightAccentGradient = AccentGradient(
+    start = AccentAmberLight,
+    end = AccentAmberLightGradientEnd,
+)
+
 /** Amount colours for the current theme; provided by [BudgetTheme]. */
 val LocalAmountColors = staticCompositionLocalOf { DarkAmountColors }
+
+/** Accent gradient for the current theme; provided by [BudgetTheme]. */
+val LocalAccentGradient = staticCompositionLocalOf { DarkAccentGradient }
 
 private val BudgetDarkColorScheme = darkColorScheme(
     primary = AccentYellow,
@@ -43,10 +62,10 @@ private val BudgetDarkColorScheme = darkColorScheme(
 )
 
 private val BudgetLightColorScheme = lightColorScheme(
-    primary = AccentYellow,
-    onPrimary = OnAccentDark,
-    secondary = AccentYellow,
-    onSecondary = OnAccentDark,
+    primary = AccentAmberLight,
+    onPrimary = Color.White,
+    secondary = AccentAmberLight,
+    onSecondary = Color.White,
     background = BackgroundLight,
     onBackground = OnBackgroundLight,
     surface = SurfaceLight,
@@ -67,7 +86,11 @@ fun BudgetTheme(
 ) {
     val colorScheme = if (darkTheme) BudgetDarkColorScheme else BudgetLightColorScheme
     val amountColors = if (darkTheme) DarkAmountColors else LightAmountColors
-    CompositionLocalProvider(LocalAmountColors provides amountColors) {
+    val accentGradient = if (darkTheme) DarkAccentGradient else LightAccentGradient
+    CompositionLocalProvider(
+        LocalAmountColors provides amountColors,
+        LocalAccentGradient provides accentGradient,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = BudgetTypography,

@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.ui.balance.BalanceScreen
 import com.example.budget.ui.balance.GoalDetailScreen
+import com.example.budget.ui.balance.NewGoalScreen
 import com.example.budget.ui.calendar.CalendarScreen
 import com.example.budget.ui.category.CategoryEditorScreen
 import com.example.budget.ui.chart.ChartScreen
@@ -33,7 +34,8 @@ fun BudgetApp() {
     val showBottomBar = currentRoute != BudgetRoutes.ENTRY_ROUTE &&
         currentRoute != BudgetRoutes.CATEGORY_ROUTE &&
         currentRoute != BudgetRoutes.CALENDAR &&
-        currentRoute != BudgetRoutes.GOAL_ROUTE
+        currentRoute != BudgetRoutes.GOAL_ROUTE &&
+        currentRoute != BudgetRoutes.NEW_GOAL
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -90,9 +92,13 @@ fun BudgetApp() {
                     onGoalClick = { goalId ->
                         navController.navigate(BudgetRoutes.goalRoute(goalId))
                     },
+                    onNewGoalClick = { navController.navigate(BudgetRoutes.NEW_GOAL) },
                 )
             }
             composable(BudgetRoutes.SETTINGS) { SettingsScreen() }
+            composable(BudgetRoutes.NEW_GOAL) {
+                NewGoalScreen(onDone = { navController.popBackStack() })
+            }
             composable(
                 route = BudgetRoutes.GOAL_ROUTE,
                 arguments = listOf(

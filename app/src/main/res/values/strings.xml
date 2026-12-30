@@ -107,4 +107,9 @@
     <string name="settings_version_name">1.0</string>
     <string name="settings_about_description">Offline personal budgeting app. No account, no ads, no internet.</string>
     <string name="settings_about_license">MIT License</string>
+    <string name="home_expand_entry">Expand entry</string>
+    <string name="home_collapse_entry">Collapse entry</string>
+    <string name="entry_select_category">Select category</string>
+    <string name="category_edit_long_press">Edit category</string>
+    <string name="chart_donut_description">%1$s chart, total %2$s</string>
 </resources>

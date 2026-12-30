@@ -28,6 +28,7 @@ object BudgetRoutes {
     const val GOAL = "goal"
     const val GOAL_ARG_ID = "goalId"
     const val GOAL_ROUTE = "$GOAL?$GOAL_ARG_ID={$GOAL_ARG_ID}"
+    const val NEW_GOAL = "new_goal"
 
     /** SavedStateHandle key on the Home back-stack entry to open a specific month. */
     const val HOME_MONTH_ARG = "selectedMonth"

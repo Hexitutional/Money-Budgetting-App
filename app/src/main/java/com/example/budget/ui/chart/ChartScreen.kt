@@ -7,22 +7,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -44,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +59,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +78,7 @@ import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
 import com.example.budget.ui.theme.OnAccentDark
 import com.example.budget.ui.theme.SegmentSelected
+import com.example.budget.ui.theme.categoryGradientBrush
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Year
@@ -164,37 +170,44 @@ fun ChartContent(
                     .weight(1f)
                     .fillMaxWidth(),
             )
-            else -> Column(
+            else -> LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.Center,
+                item(key = "chart_header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DonutChart(
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DonutChart(
+                                slices = state.slices,
+                                totalMinor = state.totalMinor,
+                                type = state.type,
+                                modifier = Modifier.size(156.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        ChartLegend(
                             slices = state.slices,
-                            totalMinor = state.totalMinor,
-                            modifier = Modifier.size(156.dp),
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    ChartLegend(
-                        slices = state.slices,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
-                Spacer(modifier = Modifier.height(20.dp))
-                state.ranked.forEach { slice ->
+                item(key = "chart_gap") {
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+                items(
+                    items = state.ranked,
+                    key = { slice -> slice.categoryId ?: slice.categoryName },
+                ) { slice ->
                     RankedRow(slice = slice)
                 }
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
@@ -294,7 +307,7 @@ private fun DaySelector(
     onDateClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val formatter = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale)
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", locale) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -366,6 +379,7 @@ private fun PeriodStrip(
                     SoundEffects.play(SoundEffect.CLICK)
                     onItemClick(index)
                 },
+                modifier = Modifier.heightIn(min = 48.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = if (selected) {
                     MaterialTheme.colorScheme.primary
@@ -393,9 +407,21 @@ private fun PeriodStrip(
 private fun DonutChart(
     slices: List<ChartSlice>,
     totalMinor: Long,
+    type: TransactionType,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    val typeLabel = stringResource(
+        if (type == TransactionType.INCOME) R.string.chart_type_income else R.string.chart_type_expenses,
+    )
+    val description = stringResource(
+        R.string.chart_donut_description,
+        typeLabel,
+        formatAmount(totalMinor),
+    )
+    Box(
+        modifier = modifier.semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val strokeWidth = size.minDimension * 0.18f
             val diameter = size.minDimension - strokeWidth
@@ -415,7 +441,7 @@ private fun DonutChart(
                 }
                 if (sweep > 0f) {
                     drawArc(
-                        color = Color(slice.colorArgb),
+                        brush = categoryGradientBrush(Color(slice.colorArgb)),
                         startAngle = startAngle,
                         sweepAngle = sweep,
                         useCenter = false,
@@ -493,7 +519,7 @@ private fun RankedRow(slice: ChartSlice) {
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(Color(slice.colorArgb)),
+                .background(categoryGradientBrush(Color(slice.colorArgb))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -541,7 +567,7 @@ private fun RankedRow(slice: ChartSlice) {
                             .fillMaxWidth((slice.percent / 100.0).toFloat().coerceIn(0f, 1f))
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(3.dp))
-                            .background(Color(slice.colorArgb)),
+                            .background(categoryGradientBrush(Color(slice.colorArgb))),
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))

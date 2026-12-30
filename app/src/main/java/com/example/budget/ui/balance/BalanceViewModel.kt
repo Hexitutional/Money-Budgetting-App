@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /** A goal with its progress for display in the Balance tab. */
 data class GoalProgress(
@@ -66,12 +65,6 @@ class BalanceViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = BalanceUiState(),
     )
-
-    /** Creates a new goal when the name is non-blank and the target is positive. */
-    fun addGoal(name: String, targetMinor: Long) {
-        if (name.isBlank() || targetMinor <= 0L) return
-        viewModelScope.launch { goalRepository.addGoal(name, targetMinor) }
-    }
 }
 
 private fun goalPercent(savedMinor: Long, targetMinor: Long): Float =

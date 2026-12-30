@@ -157,23 +157,13 @@ class BalanceViewModelTest {
     }
 
     @Test
-    fun addGoal_createsGoalAndShowsItInState() = runBlocking {
+    fun goalsFromRepository_appearInStateWithIncomeBasedProgress() = runBlocking {
+        goalRepository.addGoal("Laptop", 500_00L)
         awaitState { !it.isLoading }
 
-        viewModel.addGoal("  Laptop  ", 500_00L)
         val state = awaitState { !it.isLoading && it.goals.isNotEmpty() }
 
         assertEquals("Laptop", state.goals.single().goal.name)
         assertEquals(500_00L, state.goals.single().goal.targetMinor)
-    }
-
-    @Test
-    fun addGoal_ignoresBlankNameOrNonPositiveTarget() = runBlocking {
-        awaitState { !it.isLoading }
-
-        viewModel.addGoal("   ", 100_00L)
-        viewModel.addGoal("Laptop", 0L)
-
-        assertTrue(goalRepository.observeActiveGoals().first().isEmpty())
     }
 }

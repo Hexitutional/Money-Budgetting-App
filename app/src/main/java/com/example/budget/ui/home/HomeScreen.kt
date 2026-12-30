@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,11 +63,13 @@ import com.example.budget.domain.model.Transaction
 import com.example.budget.domain.model.TransactionType
 import com.example.budget.domain.model.TransactionWithCategory
 import com.example.budget.domain.money.formatAmount
+import com.example.budget.ui.components.GradientButton
 import com.example.budget.ui.components.MonthYearPickerDialog
 import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.categoryGradientBrush
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -227,8 +229,13 @@ private fun SummaryHeader(
         ) {
             Column(
                 modifier = Modifier
+                    .heightIn(min = ListRowMinHeight)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onMonthClick)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.home_change_month),
+                        role = Role.Button,
+                        onClick = onMonthClick,
+                    )
                     .padding(vertical = 4.dp),
             ) {
                 Text(
@@ -358,8 +365,10 @@ private fun HomeList(
 @Composable
 private fun DayHeaderRow(header: HomeListItem.DayHeader) {
     val locale = LocalConfiguration.current.locales[0]
-    val dateText = header.date.format(DateTimeFormatter.ofPattern("MMM d", locale))
-    val weekdayText = header.date.format(DateTimeFormatter.ofPattern("EEEE", locale))
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
+    val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
+    val dateText = header.date.format(dateFormatter)
+    val weekdayText = header.date.format(weekdayFormatter)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -414,7 +423,12 @@ private fun EntryItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(onClick = onToggle)
+                .clickable(
+                    onClickLabel = stringResource(
+                        if (expanded) R.string.home_collapse_entry else R.string.home_expand_entry,
+                    ),
+                    onClick = onToggle,
+                )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -422,7 +436,7 @@ private fun EntryItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(category.colorArgb)),
+                    .background(categoryGradientBrush(Color(category.colorArgb))),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -481,7 +495,7 @@ private fun EntryDetails(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color(category.colorArgb)),
+                        .background(categoryGradientBrush(Color(category.colorArgb))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -534,7 +548,7 @@ private fun EntryDetails(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = onEdit) {
+                GradientButton(onClick = onEdit) {
                     Text(text = stringResource(R.string.home_action_edit))
                 }
             }

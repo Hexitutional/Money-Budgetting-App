@@ -55,7 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +76,7 @@ import com.example.budget.ui.components.SoundEffect
 import com.example.budget.ui.components.SoundEffects
 import com.example.budget.ui.components.categoryIcon
 import com.example.budget.ui.theme.BudgetTheme
+import com.example.budget.ui.theme.accentGradientBrush
 import com.example.budget.ui.theme.OnAccentDark
 import com.example.budget.ui.theme.SegmentSelected
 import java.time.Instant
@@ -419,10 +422,15 @@ private fun CategoryGrid(
 
 @Composable
 private fun AddCategoryCell(onClick: () -> Unit) {
+    val addDescription = stringResource(R.string.category_add_content_description)
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                onClickLabel = addDescription,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -460,10 +468,18 @@ private fun CategoryCell(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val selectLabel = stringResource(R.string.entry_select_category)
+    val editLabel = stringResource(R.string.category_edit_long_press)
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                onClickLabel = selectLabel,
+                role = Role.RadioButton,
+                onLongClickLabel = editLabel,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -472,10 +488,10 @@ private fun CategoryCell(
                 .size(56.dp)
                 .clip(CircleShape)
                 .background(
-                    if (selected) {
-                        MaterialTheme.colorScheme.primary
+                    brush = if (selected) {
+                        accentGradientBrush()
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant
+                        SolidColor(MaterialTheme.colorScheme.surfaceVariant)
                     },
                 ),
             contentAlignment = Alignment.Center,
