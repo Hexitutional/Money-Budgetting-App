@@ -35,6 +35,10 @@ interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY type ASC, sortOrder ASC")
     suspend fun getAll(): List<CategoryEntity>
 
+    /** Deletes all categories. */
+    @Query("DELETE FROM categories")
+    suspend fun clearAll()
+
     /** Returns the highest sort order used by any category of [type], or -1 when none exist. */
     @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM categories WHERE type = :type")
     suspend fun maxSortOrder(type: TransactionType): Int

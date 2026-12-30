@@ -6,6 +6,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.budget.data.backup.BackupManager
+import com.example.budget.data.createTestDatabase
+import com.example.budget.data.local.BudgetDatabase
 import com.example.budget.data.prefs.SettingsRepository
 import com.example.budget.domain.model.ThemeMode
 import java.io.File
@@ -28,6 +31,7 @@ class SettingsViewModelTest {
     private lateinit var scope: CoroutineScope
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var repository: SettingsRepository
+    private lateinit var database: BudgetDatabase
     private lateinit var viewModel: SettingsViewModel
     private lateinit var file: File
 
@@ -38,12 +42,14 @@ class SettingsViewModelTest {
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         dataStore = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
         repository = SettingsRepository(dataStore)
-        viewModel = SettingsViewModel(repository)
+        database = createTestDatabase()
+        viewModel = SettingsViewModel(repository, BackupManager(database, repository))
     }
 
     @After
     fun tearDown() {
         viewModel.viewModelScope.cancel()
+        database.close()
         scope.cancel()
         file.delete()
     }

@@ -112,4 +112,17 @@
     <string name="entry_select_category">Select category</string>
     <string name="category_edit_long_press">Edit category</string>
     <string name="chart_donut_description">%1$s chart, total %2$s</string>
+    <string name="settings_data_title">Data</string>
+    <string name="settings_export_title">Export data</string>
+    <string name="settings_export_subtitle">Save a JSON backup file</string>
+    <string name="settings_import_title">Import data</string>
+    <string name="settings_import_subtitle">Restore from a JSON backup file</string>
+    <string name="settings_import_confirm_title">Replace all data?</string>
+    <string name="settings_import_confirm_message">Importing will replace all current transactions, categories, goals and settings with the contents of the selected file. This cannot be undone.</string>
+    <string name="settings_import_confirm_action">Import</string>
+    <string name="settings_export_success">Backup exported</string>
+    <string name="settings_export_failed">Export failed</string>
+    <string name="settings_import_success">Backup imported</string>
+    <string name="settings_import_failed">Import failed</string>
+    <string name="settings_import_invalid">Not a valid backup file</string>
 </resources>

@@ -32,6 +32,14 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: Long): TransactionEntity?
 
+    /** Returns all transactions ordered by id. */
+    @Query("SELECT * FROM transactions ORDER BY id ASC")
+    suspend fun getAll(): List<TransactionEntity>
+
+    /** Deletes all transactions. */
+    @Query("DELETE FROM transactions")
+    suspend fun clearAll()
+
     /**
      * Observes transactions in `[startEpochDay, endEpochDayExclusive)` joined with their category,
      * newest date first and newest created first within a day.
