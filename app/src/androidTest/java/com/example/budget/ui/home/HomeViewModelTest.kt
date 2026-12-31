@@ -184,7 +184,8 @@ class HomeViewModelTest {
         val afterDelete = awaitState { state ->
             state.pendingUndo?.id == id &&
                 state.items.filterIsInstance<HomeListItem.Entry>()
-                    .none { it.transaction.transaction.id == id }
+                    .none { it.transaction.transaction.id == id } &&
+                state.summary.expensesMinor == 0L
         }
         assertNull(afterDelete.expandedEntryId)
         assertEquals(0L, afterDelete.summary.expensesMinor)
