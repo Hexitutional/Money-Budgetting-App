@@ -10,7 +10,7 @@ Free, offline personal budgeting and expense tracker for Android, built with Kot
 - **Chart**: donut chart, Expenses/Income switch, Day/Month/Year filter, top-4 + Other legend, ranked category list.
 - **Balance**: all-time balance, month history with running total balance, gain goals funded by all-time income.
 - **Customization**: thousands separators in amounts, custom categories with name, colour, icon and archive/restore.
-- **Settings**: System/Light/Dark theme, currency (stub), About.
+- **Settings**: System/Light/Dark theme, currency (stub), JSON backup export/import (categories, transactions, goals and settings), About.
 
 ## Tech stack
 
@@ -22,6 +22,7 @@ Open the project in Android Studio, or from a terminal:
 
 ```
 ./gradlew assembleDebug
+./gradlew assembleRelease   # R8 optimized, unsigned; sign with your own release keystore
 ```
 
 Run the project validation script (static checks, compile, lint, tests):
@@ -36,7 +37,7 @@ On Windows use `scripts\validate.cmd` with Git Bash on `PATH`.
 
 ## Privacy
 
-The app has no `INTERNET` permission, no accounts, no ads and no analytics. Data is stored locally in a Room database and DataStore preferences; no amounts, notes or category names are logged.
+The app has no `INTERNET` permission, no accounts, no ads and no analytics. Data is stored locally in a Room database and DataStore preferences, Android cloud backup is disabled, and no amounts, notes or category names are logged. Backups are explicit JSON files you create or import yourself in Settings → Data.
 
 ## License
 
